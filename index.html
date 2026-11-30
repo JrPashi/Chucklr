@@ -1533,6 +1533,104 @@ const handleCreatePost = async (newPostData) => {
 
       return (
         <div class="p-4 space-y-4">
+          
+{isCropping && (
+  <div class="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-5">
+    <h2 class="text-white text-lg font-black mb-5">
+      Crop your meme
+    </h2>
+
+    <div
+      ref={cropContainerRef}
+      class="w-full max-w-[300px] aspect-square overflow-hidden rounded-xl bg-zinc-900 relative touch-none border border-zinc-700"
+      onPointerDown={handleCropPointerDown}
+      onPointerMove={handleCropPointerMove}
+      onPointerUp={handleCropPointerUp}
+      onPointerCancel={handleCropPointerUp}
+    >
+      <img
+        src={cropImage}
+        draggable="false"
+        class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+        style={{
+          transform: `translate(${cropPosition.x}px, ${cropPosition.y}px) scale(${cropZoom})`
+        }}
+      />
+    </div>
+
+    <p class="text-zinc-400 text-xs mt-4 mb-3">
+      Drag to reposition your image
+    </p>
+
+    <div class="w-full max-w-[300px]">
+      <label class="text-white text-xs font-bold block mb-2">
+        Zoom: {cropZoom.toFixed(1)}x
+      </label>
+
+      <input
+        type="range"
+        min="1"
+        max="3"
+        step="0.1"
+        value={cropZoom}
+        
+onChange={e => {
+  const nextZoom = Number(e.target.value);
+  const container = cropContainerRef.current;
+  const img = container?.querySelector('img');
+
+  if (!container || !img || !img.naturalWidth) {
+    setCropZoom(nextZoom);
+    return;
+  }
+
+  const rect = container.getBoundingClientRect();
+
+  const baseScale = Math.max(
+    rect.width / img.naturalWidth,
+    rect.height / img.naturalHeight
+  );
+
+  const scale = baseScale * nextZoom;
+
+  const maxX = Math.max(0, (img.naturalWidth * scale - rect.width) / 2);
+  const maxY = Math.max(0, (img.naturalHeight * scale - rect.height) / 2);
+
+  setCropPosition(pos => ({
+    x: Math.max(-maxX, Math.min(maxX, pos.x)),
+    y: Math.max(-maxY, Math.min(maxY, pos.y))
+  }));
+
+  setCropZoom(nextZoom);
+}}
+
+        class="w-full accent-white"
+      />
+    </div>
+
+    <div class="flex gap-3 w-full max-w-[300px] mt-6">
+      <button
+        type="button"
+        onClick={() => {
+          setCropImage('');
+          setIsCropping(false);
+        }}
+        class="flex-1 py-3 rounded-xl bg-zinc-800 text-white text-xs font-bold"
+      >
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        onClick={handleApplyCrop}
+        class="flex-1 py-3 rounded-xl bg-white text-black text-xs font-bold"
+      >
+        Apply Crop
+      </button>
+    </div>
+  </div>
+)}
+
           <div class="relative">
             <div class={`absolute left-3.5 top-3 ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
               <Icons.Search className="w-4 h-4" />
@@ -1594,23 +1692,174 @@ const handleCreatePost = async (newPostData) => {
       const [imageUrl, setImageUrl] = useState('');
       const [imageFile, setImageFile] = useState(null);
       const [isCompressing, setIsCompressing] = useState(false);
+      const [cropImage, setCropImage] = useState('');
+const [cropZoom, setCropZoom] = useState(1);
+const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 });
+const [isCropping, setIsCropping] = useState(false);
       const fileInputRef = useRef(null);
+      const cropContainerRef = useRef(null);
+const cropStartRef = useRef(null);
+      const cropFileRef = useRef(null);
 
-      const handleFileChange = async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) {
-          try {
-            setIsCompressing(true);
-            const processedUrl = await processImageFile(file);
-            setImageFile(file);
-            setImageUrl(processedUrl);
-          } catch (err) {
-            console.error(err);
-          } finally {
-            setIsCompressing(false);
-          }
-        }
+      
+const handleFileChange = async (e) => {
+  const file = e.target.files && e.target.files[0];
+
+  if (file) {
+    cropFileRef.current = file;
+    try {
+      const reader = new FileReader();
+
+      reader.onload = (event) => {
+        setCropImage(event.target.result);
+        setCropZoom(1);
+        setCropPosition({ x: 0, y: 0 });
+        setIsCropping(true);
       };
+
+      reader.onerror = () => {
+        triggerToast('Could not load image.');
+      };
+
+      reader.readAsDataURL(file);
+    } catch (err) {
+      console.error(err);
+      triggerToast('Could not load image.');
+    }
+  }
+
+  e.target.value = '';
+};
+
+
+const handleCropPointerDown = (e) => {
+  e.preventDefault();
+  e.currentTarget.setPointerCapture(e.pointerId);
+
+  cropStartRef.current = {
+    x: e.clientX,
+    y: e.clientY,
+    startX: cropPosition.x,
+    startY: cropPosition.y
+  };
+};
+
+
+const handleCropPointerMove = (e) => {
+  if (!cropStartRef.current || !cropContainerRef.current) return;
+
+  const start = cropStartRef.current;
+  const rect = cropContainerRef.current.getBoundingClientRect();
+
+  const img = cropContainerRef.current.querySelector('img');
+if (!img || !img.naturalWidth) return;
+
+  const baseScale = Math.max(
+    rect.width / img.naturalWidth,
+    rect.height / img.naturalHeight
+  );
+
+  const scale = baseScale * cropZoom;
+
+  const renderedWidth = img.naturalWidth * scale;
+  const renderedHeight = img.naturalHeight * scale;
+
+  const maxX = Math.max(0, (renderedWidth - rect.width) / 2);
+  const maxY = Math.max(0, (renderedHeight - rect.height) / 2);
+
+  const nextX = start.startX + (e.clientX - start.x);
+  const nextY = start.startY + (e.clientY - start.y);
+
+  setCropPosition({
+    x: Math.max(-maxX, Math.min(maxX, nextX)),
+    y: Math.max(-maxY, Math.min(maxY, nextY))
+  });
+};
+
+
+const handleCropPointerUp = () => {
+  cropStartRef.current = null;
+};
+
+const handleApplyCrop = async () => {
+  if (!cropImage || !cropFileRef.current) return;
+
+  try {
+    setIsCompressing(true);
+
+    const img = new Image();
+
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = cropImage;
+    });
+
+    const cropSize = cropContainerRef.current?.getBoundingClientRect().width || 300;
+
+const baseScale = Math.max(
+  cropSize / img.naturalWidth,
+  cropSize / img.naturalHeight
+);
+
+const scale = baseScale * cropZoom;
+
+const renderedWidth = img.naturalWidth * scale;
+const renderedHeight = img.naturalHeight * scale;
+
+const offsetX =
+  (cropSize - renderedWidth) / 2 + cropPosition.x;
+
+const offsetY =
+  (cropSize - renderedHeight) / 2 + cropPosition.y;
+
+const sourceSize = cropSize / scale;
+const sourceX = -offsetX / scale;
+const sourceY = -offsetY / scale;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 800;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.drawImage(
+      img,
+      sourceX,
+      sourceY,
+      sourceSize,
+      sourceSize,
+      0,
+      0,
+      800,
+      800
+    );
+
+    const blob = await new Promise(resolve =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.9)
+    );
+
+    if (!blob) throw new Error('Crop failed');
+
+    const croppedFile = new File(
+      [blob],
+      'chucklr-cropped.jpg',
+      { type: 'image/jpeg' }
+    );
+
+    const processedUrl = await processImageFile(croppedFile);
+
+    setImageFile(croppedFile);
+    setImageUrl(processedUrl);
+    setCropImage('');
+    setIsCropping(false);
+  } catch (err) {
+    console.error('Cropping failed:', err);
+    triggerToast('Could not crop image. Please try again.');
+  } finally {
+    setIsCompressing(false);
+  }
+};
 
       const handleSubmit = (e) => {
         e.preventDefault();
