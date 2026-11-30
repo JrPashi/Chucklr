@@ -611,23 +611,10 @@ if (postsError) {
       setAuthUsernameInput('');
       setAuthPasswordInput('');
 
-      if (!data.user) {
-  setAuthError('Diagnostic: Supabase returned no user.');
+      if (!data.session) {
+  setAuthError('Account created! Please check your email to confirm your account before logging in.');
   return;
-}
-
-if (!data.session) {
-  const hasIdentities =
-    Array.isArray(data.user.identities) &&
-    data.user.identities.length > 0;
-
-  setAuthError(
-    hasIdentities
-      ? 'Diagnostic: User returned, but no session. Email confirmation may be pending.'
-      : 'Diagnostic: No new user identity returned. This email may already be registered.'
-  );
-  return;
-    }
+      }
 
       triggerToast(`Account @${cleanName} created!`);
     } else {
