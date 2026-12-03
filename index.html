@@ -2270,12 +2270,13 @@ const [passwordLoading, setPasswordLoading] = useState(false);
     setConfirmPassword('');
 
     alert('PASSWORD UPDATE SUCCESSFUL');
-  } catch (error) {
-     } catch (error) {
+
+} catch (error) {
   alert('PASSWORD ERROR: ' + error.message);
-    } finally {
-    setPasswordLoading(false);
-  }
+
+} finally {
+  setPasswordLoading(false);
+}
 };
       return (
         <div class="p-4 space-y-4">
