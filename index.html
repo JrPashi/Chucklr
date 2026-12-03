@@ -2251,6 +2251,7 @@ const [passwordLoading, setPasswordLoading] = useState(false);
         email: authData.user.email,
         password: currentPassword
       });
+    alert('STEP 2 COMPLETED');
 
     if (verifyError) {
       throw new Error('Current password is incorrect.');
