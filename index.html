@@ -2261,6 +2261,7 @@ const [passwordLoading, setPasswordLoading] = useState(false);
       await chucklrSupabase.auth.updateUser({
         password: newPassword
       });
+    alert('STEP 3 COMPLETED');
 
     if (updateError) throw updateError;
 
