@@ -2219,6 +2219,7 @@ const [newPassword, setNewPassword] = useState('');
 const [confirmPassword, setConfirmPassword] = useState('');
 const [passwordLoading, setPasswordLoading] = useState(false);
       const handleChangePassword = async () => {
+        alert('CHANGE PASSWORD FUNCTION STARTED');
   if (!currentPassword || !newPassword || !confirmPassword) {
     triggerToast('Please fill in all password fields.');
     return;
