@@ -2253,10 +2253,10 @@ const [passwordLoading, setPasswordLoading] = useState(false);
       });
     alert('STEP 2 COMPLETED');
 
-    if (verifyError) {
-      throw new Error('Current password is incorrect.');
+if (verifyError) {
+  alert('SUPABASE SAYS: ' + verifyError.message);
+  return;
     }
-
     const { error: updateError } =
       await chucklrSupabase.auth.updateUser({
         password: newPassword
