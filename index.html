@@ -2214,6 +2214,64 @@ const sourceY = -offsetY / scale;
     }
 
     function SettingsTab({ darkMode, setDarkMode, onLogout }) {
+      const [currentPassword, setCurrentPassword] = useState('');
+const [newPassword, setNewPassword] = useState('');
+const [confirmPassword, setConfirmPassword] = useState('');
+const [passwordLoading, setPasswordLoading] = useState(false);
+      const handleChangePassword = async () => {
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    triggerToast('Please fill in all password fields.');
+    return;
+  }
+
+  if (newPassword.length < 8) {
+    triggerToast('New password must be at least 8 characters.');
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    triggerToast('New passwords do not match.');
+    return;
+  }
+
+  setPasswordLoading(true);
+
+  try {
+    const { data: authData, error: authError } =
+      await chucklrSupabase.auth.getUser();
+
+    if (authError || !authData.user?.email) {
+      throw new Error('Could not verify your account.');
+    }
+
+    const { error: verifyError } =
+      await chucklrSupabase.auth.signInWithPassword({
+        email: authData.user.email,
+        password: currentPassword
+      });
+
+    if (verifyError) {
+      throw new Error('Current password is incorrect.');
+    }
+
+    const { error: updateError } =
+      await chucklrSupabase.auth.updateUser({
+        password: newPassword
+      });
+
+    if (updateError) throw updateError;
+
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+
+    triggerToast('Password updated successfully!');
+  } catch (error) {
+    triggerToast(error.message || 'Could not update password.');
+  } finally {
+    setPasswordLoading(false);
+  }
+};
       return (
         <div class="p-4 space-y-4">
           <h2 class={`text-sm font-bold ${darkMode ? 'text-white' : 'text-black'}`}>Settings</h2>
@@ -2228,6 +2286,46 @@ const sourceY = -offsetY / scale;
                 <div class={`w-4 h-4 rounded-full ${darkMode ? 'bg-black' : 'bg-white shadow'}`}></div>
               </button>
             </div>
+            <div class={`p-3 border rounded-xl space-y-3 ${darkMode ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}`}>
+  <h3 class={`text-xs font-bold ${darkMode ? 'text-white' : 'text-black'}`}>
+    Change Password
+  </h3>
+
+  <input
+    type="password"
+    placeholder="Current password"
+    autoComplete="current-password"
+    value={currentPassword}
+    onChange={(e) => setCurrentPassword(e.target.value)}
+    class={`w-full p-3 rounded-lg text-xs outline-none ${darkMode ? 'bg-black text-white border border-zinc-700' : 'bg-zinc-100 text-black'}`}
+  />
+
+  <input
+    type="password"
+    placeholder="New password (minimum 8 characters)"
+    autoComplete="new-password"
+    value={newPassword}
+    onChange={(e) => setNewPassword(e.target.value)}
+    class={`w-full p-3 rounded-lg text-xs outline-none ${darkMode ? 'bg-black text-white border border-zinc-700' : 'bg-zinc-100 text-black'}`}
+  />
+
+  <input
+    type="password"
+    placeholder="Confirm new password"
+    autoComplete="new-password"
+    value={confirmPassword}
+    onChange={(e) => setConfirmPassword(e.target.value)}
+    class={`w-full p-3 rounded-lg text-xs outline-none ${darkMode ? 'bg-black text-white border border-zinc-700' : 'bg-zinc-100 text-black'}`}
+  />
+
+  <button
+    onClick={handleChangePassword}
+    disabled={passwordLoading}
+    class="w-full p-3 rounded-lg bg-white text-black text-xs font-bold disabled:opacity-50"
+  >
+    {passwordLoading ? 'Updating...' : 'Update Password'}
+  </button>
+</div>
 
             <button 
               onClick={onLogout}
