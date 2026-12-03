@@ -2265,7 +2265,7 @@ const [passwordLoading, setPasswordLoading] = useState(false);
     setNewPassword('');
     setConfirmPassword('');
 
-    triggerToast('Password updated successfully!');
+    alert('PASSWORD UPDATE SUCCESSFUL');
   } catch (error) {
     triggerToast(error.message || 'Could not update password.');
   } finally {
