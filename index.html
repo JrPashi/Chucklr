@@ -2219,7 +2219,7 @@ const [newPassword, setNewPassword] = useState('');
 const [confirmPassword, setConfirmPassword] = useState('');
 const [passwordLoading, setPasswordLoading] = useState(false);
       const handleChangePassword = async () => {
-        alert('CHANGE PASSWORD FUNCTION STARTED');
+
   if (!currentPassword || !newPassword || !confirmPassword) {
     triggerToast('Please fill in all password fields.');
     return;
@@ -2239,8 +2239,7 @@ const [passwordLoading, setPasswordLoading] = useState(false);
 
   try {
     const { data: authData, error: authError } =
-      await chucklrSupabase.auth.getUser();
-    alert('STEP 1 COMPLETED');
+      await chucklrSupabase.auth.getUser() 
 
     if (authError || !authData.user?.email) {
       throw new Error('Could not verify your account.');
@@ -2251,17 +2250,14 @@ const [passwordLoading, setPasswordLoading] = useState(false);
         email: authData.user.email,
         password: currentPassword
       });
-    alert('STEP 2 COMPLETED');
 
 if (verifyError) {
-  alert('SUPABASE SAYS: ' + verifyError.message);
-  return;
-    }
+  throw new Error('Current password is incorrect.');
+}
     const { error: updateError } =
       await chucklrSupabase.auth.updateUser({
         password: newPassword
       });
-    alert('STEP 3 COMPLETED');
 
     if (updateError) throw updateError;
 
@@ -2269,12 +2265,11 @@ if (verifyError) {
     setNewPassword('');
     setConfirmPassword('');
 
-    alert('PASSWORD UPDATE SUCCESSFUL');
-
+    triggerToast('Password updated successfully!');
 } catch (error) {
-  alert('PASSWORD ERROR: ' + error.message);
+  triggerToast(error.message || 'Could not update password.');
 
-} finally {
+  } finally {
   setPasswordLoading(false);
 }
 };
