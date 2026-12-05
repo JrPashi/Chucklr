@@ -199,8 +199,11 @@ async function uploadPostImage(file) {
         super(props);
         this.state = { hasError: false };
       }
-      static getDerivedStateFromError() {
-        return { hasError: true };
+      static getDerivedStateFromError(error) {
+  return {
+    hasError: true,
+    errorMessage: error.message
+  };
       }
       render() {
         if (this.state.hasError) {
@@ -208,6 +211,9 @@ async function uploadPostImage(file) {
             <div class="p-6 text-center text-white bg-zinc-950 min-h-screen flex flex-col justify-center items-center space-y-4">
               <span class="text-3xl">⚠️</span>
               <h2 class="font-bold text-sm">Application Reset Required</h2>
+              <p class="text-xs text-red-400">
+  {this.state.errorMessage}
+</p>
               <button 
                 onClick={() => {
                   localStorage.clear();
