@@ -871,23 +871,56 @@ const handleToggleFollow = async (targetUsername) => {
     triggerToast('Could not update like. Please try again.');
   }
 };
-      const handleDeletePost = (postId) => {
-        const updatedPosts = posts.filter(p => p.id !== postId);
-        
-        const updatedUser = {
-          ...currentUser,
-          postsCount: Math.max(0, (currentUser.postsCount || 1) - 1)
-        };
-        setCurrentUser(updatedUser);
+      
+const handleDeletePost = async (postId) => {
+  if (!currentUser) return;
 
-        const updatedUsers = {
-          ...users,
-          [currentUser.username]: updatedUser
-        };
+  try {
+    const { data: authData, error: authError } =
+      await chucklrSupabase.auth.getUser();
 
-        updateAndSync(updatedUsers, updatedPosts);
-        triggerToast('Meme deleted!');
-      };
+    if (authError || !authData.user) {
+      throw new Error('You must be signed in to delete posts.');
+    }
+
+    const { data: deletedPost, error: deleteError } =
+      await chucklrSupabase
+        .from('posts')
+        .delete()
+        .eq('id', postId)
+        .eq('user_id', authData.user.id)
+        .select('id')
+        .maybeSingle();
+
+    if (deleteError) throw deleteError;
+
+    if (!deletedPost) {
+      throw new Error('Post could not be deleted. Check permissions.');
+    }
+
+    const updatedPosts = posts.filter(p => p.id !== postId);
+
+    const updatedUser = {
+      ...currentUser,
+      postsCount: Math.max(0, (currentUser.postsCount || 1) - 1)
+    };
+
+    setCurrentUser(updatedUser);
+
+    const updatedUsers = {
+      ...users,
+      [currentUser.username]: updatedUser
+    };
+
+    updateAndSync(updatedUsers, updatedPosts);
+    triggerToast('Meme deleted!');
+
+  } catch (error) {
+    console.error('Post deletion failed:', error);
+    triggerToast(error.message || 'Could not delete meme.');
+  }
+};
+
 
       const handleAddComment = async (postId, commentText) => {
   if (!commentText.trim() || !currentUser) return;
